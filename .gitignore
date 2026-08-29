@@ -1,4 +1,4 @@
-```
+
 # Dependencies
 node_modules/
 
@@ -282,5 +282,14 @@ tmp/
 *.VC.VC.opendb-wal
 *.VC.VC.opendb-shm
 *.VC.VC.opendb-wal
-*.VC.VC.opendb......
-```
+
+GIGACODE.md
+.gitignore
+.gigacode_vsc/plans/1788002253725-lucky-eagle.md
+.gigacode_vsc/plans/1788002561335-quick-knight.md
+package-lock.json
+package-lock.json
+package-lock.json
+.gitignore
+package-lock.json
+.gitignore
