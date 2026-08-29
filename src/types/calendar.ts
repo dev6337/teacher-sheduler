@@ -38,5 +38,6 @@ export type CalendarAction =
   | { type: 'DISMISS_ERROR' }
   | { type: 'NEXT_WEEK' }
   | { type: 'PREV_WEEK' }
+  | { type: 'SET_WEEK'; payload: number }
   | { type: 'TOGGLE_ADD_MODAL' }
   | { type: 'CLOSE_ADD_MODAL' };

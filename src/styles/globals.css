@@ -35,6 +35,19 @@ body {
   align-items: center;
 }
 
+/* Calendar Header (week navigation) */
+.calendar-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.today-btn {
+  background: var(--blueprint) !important;
+  border-color: var(--blueprint) !important;
+}
+
 .brand {
   display: flex;
   align-items: baseline;
@@ -256,6 +269,12 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   border-bottom: 2px solid var(--blueprint);
+}
+
+.day-header.today {
+  background: rgba(74, 158, 255, 0.2);
+  border-bottom-color: var(--success);
+  color: var(--blueprint);
 }
 
 .grid-cell {

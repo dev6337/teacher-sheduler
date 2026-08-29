@@ -6,7 +6,7 @@ import type {
   Student,
   CalendarError,
 } from '@/types/calendar';
-import { calendarReducer, INITIAL_STATE } from '@/store/calendar-store';
+import { calendarReducer, INITIAL_STATE, getMonday } from '@/store/calendar-store';
 import { createContext, useContext, useReducer, useCallback, useEffect, useRef, type ReactNode } from 'react';
 
 export interface CalendarContextType {
@@ -42,6 +42,19 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       }
     };
   }, [state.error]);
+
+  // Auto-update weekStart when the current day changes
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const today = new Date();
+      const currentMonday = getMonday(today);
+      if (state.weekStart !== currentMonday.getTime()) {
+        dispatch({ type: 'SET_WEEK', payload: currentMonday.getTime() });
+      }
+    }, 60000); // Check every minute
+
+    return () => clearInterval(interval);
+  }, [state.weekStart]);
 
   return (
     <CalendarContext.Provider value={{ state, error: state.error, dispatch, dismissError }}>
