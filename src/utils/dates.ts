@@ -13,7 +13,7 @@ const MONTH_SHORT = [
 export function formatWeekRange(weekStartMs: number): string {
   const start = new Date(weekStartMs);
   const end = new Date(start);
-  end.setDate(end.getDate() + 4); // Friday
+  end.setDate(end.getDate() + 6); // Sunday
 
   const sMonth = MONTH_SHORT[start.getMonth()];
   const eMonth = MONTH_SHORT[end.getMonth()];

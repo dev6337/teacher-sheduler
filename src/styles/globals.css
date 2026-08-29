@@ -235,7 +235,7 @@ body {
 
 .calendar-grid {
   display: grid;
-  grid-template-columns: 80px repeat(5, 1fr);
+  grid-template-columns: 80px repeat(7, 1fr);
   gap: 1px;
   background: rgba(139, 142, 153, 0.1);
   border: 1px solid rgba(139, 142, 153, 0.2);
@@ -548,7 +548,7 @@ button:focus-visible,
   grid-auto-rows: minmax(80px, auto);
   position: relative;
   background: var(--slate);
-  min-height: 720px; /* 9 slots × 80px */
+  min-height: 1920px; /* 24 slots × 80px */
 }
 
 /* Time slot backgrounds */
@@ -586,7 +586,7 @@ button:focus-visible,
   }
 
   .calendar-grid {
-    grid-template-columns: 60px repeat(5, 1fr);
+    grid-template-columns: 60px repeat(7, 1fr);
   }
 }
 
@@ -603,7 +603,7 @@ button:focus-visible,
   }
 
   .calendar-grid {
-    grid-template-columns: 50px repeat(5, 1fr);
+    grid-template-columns: 50px repeat(7, 1fr);
   }
 
   .time-slot-label {

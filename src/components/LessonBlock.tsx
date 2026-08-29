@@ -19,7 +19,7 @@ interface LessonBlockProps {
 
 const SLOT_HEIGHT = 80; // px, совпадает с CSS minmax
 const MIN_DURATION = 1;
-const MAX_DURATION = 12; // 12 часов макс
+const MAX_DURATION = 24; // 24 часа макс
 
 export default function LessonBlock({ lesson, student }: LessonBlockProps) {
   const { state, dispatch } = useCalendar();

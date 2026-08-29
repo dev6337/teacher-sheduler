@@ -1,9 +1,9 @@
 import type { CalendarState, CalendarAction, Lesson, CalendarError, Schedule } from '@/types/calendar';
 import { getMonday } from '@/utils/dates';
 
-export const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт'] as const;
+export const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'] as const;
 
-export const TIMES = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'] as const;
+export const TIMES = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`);
 
 export const INITIAL_STATE: CalendarState = {
   students: [
@@ -32,7 +32,7 @@ export function migrateLegacySchedule(legacySchedule: CalendarState['schedule'])
     if (dayIndexStr === undefined || !time) continue;
 
     const dayIndex = parseInt(dayIndexStr, 10);
-    if (isNaN(dayIndex) || dayIndex < 0 || dayIndex > 4) continue;
+    if (isNaN(dayIndex) || dayIndex < 0 || dayIndex > 6) continue;
 
     const timeIndex = TIMES.indexOf(time as (typeof TIMES)[number]);
     if (timeIndex === -1) continue;
