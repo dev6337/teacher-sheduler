@@ -1,0 +1,286 @@
+```
+# Dependencies
+node_modules/
+
+# Build artifacts
+dist/
+build/
+.next/
+
+# Environment variables
+.env
+.env.local
+.env.*
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Compression files
+*.zip
+*.gz
+*.tar
+*.tgz
+*.bz2
+*.xz
+*.7z
+*.rar
+*.zst
+*.lz4
+*.lzh
+*.cab
+*.arj
+*.rpm
+*.deb
+*.Z
+*.lz
+*.lzo
+*.tar.gz
+*.tar.bz2
+*.tar.xz
+*.tar.zst
+
+# Coverage
+coverage/
+htmlcov/
+.coverage
+
+# Python specific
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+
+# Node.js specific
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Java specific
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+# C/C++ specific
+*.o
+*.a
+*.so
+*.dll
+*.exe
+
+# Go specific
+*.o
+*.a
+*.swigcxx
+*.syso
+
+# Ruby specific
+*.gem
+*.rbc
+.bundle/
+vendor/bundle/
+
+# Rust specific
+target/
+Cargo.lock
+
+# .NET specific
+*.dll
+*.exe
+*.pdb
+*.nupkg
+packages/
+bin/
+obj/
+
+# Elixir specific
+*.beam
+*.ez
+deps/
+_mix/
+*.lock
+
+# PHP specific
+vendor/
+composer.lock
+
+# Dart specific
+.dart_tool/
+.packages
+.build/
+.pub/
+
+# Julia specific
+julia-*/
+
+# Zig specific
+zig-out/
+zig-cache/
+
+# Maven specific
+target/
+
+# Gradle specific
+.gradle/
+build/
+
+# Bazel specific
+bazel-*/
+
+# CMake specific
+CMakeFiles/
+CMakeCache.txt
+cmake_install.manifest
+Makefile
+cmake-build-*/
+
+# Meson specific
+meson-private/
+meson.build
+
+# Conan specific
+conan.lock
+conanbuildinfo.txt
+conanfile.txt
+.cache/
+
+# VCPKG specific
+vcpkg_installed/
+vcpkg.json
+vcpkg.lock
+
+# Jupyter Notebook specific
+.ipynb_checkpoints/
+
+# Vim specific
+*.swp
+*.swo
+
+# Emacs specific
+*~
+\#*\#
+
+# Sublime Text specific
+*.sublime-workspace
+.swo
+.swp
+
+# Atom specific
+.atom/
+
+# VS Code specific
+.vscode/
+
+# IntelliJ IDEA specific
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# NetBeans specific
+nbproject/
+build/
+dist/
+*.zip
+*.tar.gz
+
+# Eclipse specific
+.metadata/
+bin/
+tmp/
+*.tmp
+*.bak
+.settings/
+.project
+.classpath
+
+# Visual Studio specific
+*.user
+*.userosscache
+*.suo
+*.pdb
+*.idb
+*.ilk
+*.o
+*.obj
+*.lib
+*.stackdump
+*.VC.db
+*.VC.VC.opendb
+*.opensdf
+*.sdf
+*.cachefile
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb-shm
+*.VC.VC.opendb-wal
+*.VC.VC.opendb......
+```

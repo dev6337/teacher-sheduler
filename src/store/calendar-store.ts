@@ -18,7 +18,7 @@ export const INITIAL_STATE: CalendarState = {
   error: null,
 };
 
-function getMonday(d: Date): Date {
+export function getMonday(d: Date): Date {
   const date = new Date(d);
   const day = date.getDay();
   const diff = date.getDate() - day + (day === 0 ? -6 : 1);
@@ -242,6 +242,9 @@ export function calendarReducer(
       prev.setDate(prev.getDate() - 7);
       return { ...state, weekStart: prev.getTime() };
     }
+
+    case 'SET_WEEK':
+      return { ...state, weekStart: action.payload };
 
     case 'TOGGLE_ADD_MODAL':
       return { ...state, showAddModal: true };
