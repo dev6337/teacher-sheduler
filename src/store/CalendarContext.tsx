@@ -4,16 +4,15 @@ import type {
   CalendarState,
   CalendarAction,
   Student,
-  CalendarError,
+  Lesson,
 } from '@/types/calendar';
 import { calendarReducer, INITIAL_STATE } from '@/store/calendar-store';
-import { getMonday } from '@/utils/dates';
 import { persistence } from '@/lib/persistence';
 import { createContext, useContext, useReducer, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 export interface CalendarContextType {
   state: CalendarState;
-  error: CalendarError | null;
+  error: CalendarState['error'];
   dispatch: React.Dispatch<CalendarAction>;
   dismissError: () => void;
   isLoaded: boolean;
@@ -46,9 +45,6 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
           if (saved.lessons?.length) {
             dispatch({ type: 'RESTORE_LESSONS', payload: saved.lessons });
           }
-          if (saved.weekStart) {
-            dispatch({ type: 'SET_WEEK', payload: saved.weekStart });
-          }
         }
         setIsLoaded(true);
       });
@@ -61,17 +57,14 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isLoaded) return;
 
-    // Skip if state hasn't actually changed
     const prev = prevStateRef.current;
     const current = state;
     const studentsEqual = prev.students.length === current.students.length &&
       prev.students.every((s, i) => s.id === current.students[i].id && s.name === current.students[i].name);
     const lessonsEqual = prev.lessons.length === current.lessons.length &&
       prev.lessons.every((l, i) => l.id === current.lessons[i].id);
-    const scheduleEqual = JSON.stringify(prev.schedule) === JSON.stringify(current.schedule);
-    const weekStartEqual = prev.weekStart === current.weekStart;
 
-    if (studentsEqual && lessonsEqual && scheduleEqual && weekStartEqual) return;
+    if (studentsEqual && lessonsEqual) return;
 
     prevStateRef.current = current;
 
@@ -84,18 +77,6 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
   }, [state, isLoaded]);
-
-  // Auto-update weekStart when the current day changes
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const today = new Date();
-      const currentMonday = getMonday(today);
-      if (state.weekStart !== currentMonday.getTime()) {
-        dispatch({ type: 'SET_WEEK', payload: currentMonday.getTime() });
-      }
-    }, 60000);
-    return () => clearInterval(interval);
-  }, [state.weekStart]);
 
   return (
     <CalendarContext.Provider value={{ state, error: state.error, dispatch, dismissError, isLoaded }}>

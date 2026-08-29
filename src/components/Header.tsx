@@ -1,38 +1,37 @@
 "use client";
 
-import type { MouseEvent } from 'react';
+import styles from './Header.module.css';
 import { useCalendar } from '@/store/CalendarContext';
-import { formatWeekRange } from '@/utils/dates';
 
 export default function Header() {
   const { state, dispatch } = useCalendar();
 
-  const handlePrevWeek = (e: MouseEvent) => {
-    e.preventDefault();
-    dispatch({ type: 'PREV_WEEK' });
-  };
-
-  const handleNextWeek = (e: MouseEvent) => {
-    e.preventDefault();
-    dispatch({ type: 'NEXT_WEEK' });
-  };
-
   return (
-    <header className="header">
-      <div className="brand">
-        <h1 className="brand-name">MathSchedule</h1>
-        <span className="brand-tagline">// планировщик</span>
-      </div>
-      <div className="week-nav">
-        <button className="nav-btn" onClick={handlePrevWeek} aria-label="Предыдущая неделя">
-          ← Назад
-        </button>
-        <div className="current-week" aria-live="polite">
-          {formatWeekRange(state.weekStart)}
+    <header className={styles.header}>
+      <div className={styles.headerInner}>
+        <div className={styles.brandRow}>
+          <div className={styles.brand}>
+            <div className={styles.brandMark}>∑</div>
+            <div>
+              <div className={styles.brandName}>MathSchedule</div>
+              <div className={styles.brandMarkSymbol}>репетитор · математика</div>
+            </div>
+          </div>
         </div>
-        <button className="nav-btn" onClick={handleNextWeek} aria-label="Следующая неделя">
-          Вперёд →
-        </button>
+        <nav className={styles.tabs}>
+          <button
+            className={`${styles.tab} ${state.activeView === 'schedule' ? styles.active : ''}`}
+            onClick={() => dispatch({ type: 'SET_ACTIVE_VIEW', payload: 'schedule' })}
+          >
+            Расписание
+          </button>
+          <button
+            className={`${styles.tab} ${state.activeView === 'students' ? styles.active : ''}`}
+            onClick={() => dispatch({ type: 'SET_ACTIVE_VIEW', payload: 'students' })}
+          >
+            Ученики
+          </button>
+        </nav>
       </div>
     </header>
   );

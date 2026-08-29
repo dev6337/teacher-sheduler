@@ -1,12 +1,10 @@
-import type { CalendarState, Student, Lesson } from '@/types/calendar';
+import type { Student, Lesson } from '@/types/calendar';
 import {
   initDB,
   saveStudents,
   loadStudents,
   saveLessons,
   loadLessons,
-  saveMetadata,
-  loadMetadata,
   getDB,
   exportDB,
 } from '@/lib/sqlite';
@@ -67,10 +65,17 @@ async function init(): Promise<void> {
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
-    // Пытаемся загрузить сохранённую БД из IndexedDB
-    const savedData = await loadFromIndexedDB('database').catch(() => null);
-    await initDB(savedData || undefined);
-    initialized = true;
+    try {
+      // Пытаемся загрузить сохранённую БД из IndexedDB
+      const savedData = await loadFromIndexedDB('database').catch(() => null);
+      await initDB(savedData || undefined);
+      initialized = true;
+    } catch (e) {
+      // Сбрасываем промис, чтобы разрешить повторную попытку
+      initPromise = null;
+      initialized = false;
+      throw e;
+    }
   })();
 
   return initPromise;
@@ -85,7 +90,6 @@ async function saveState(state: CalendarState): Promise<void> {
     // Сохраняем данные в БД
     await saveStudents(db, state.students);
     await saveLessons(db, state.lessons);
-    await saveMetadata(db, String(state.weekStart));
 
     // Экспортируем БД и сохраняем в IndexedDB
     const exported = exportDB();
@@ -100,7 +104,6 @@ async function saveState(state: CalendarState): Promise<void> {
 async function loadState(): Promise<{
   students: Student[];
   lessons: Lesson[];
-  weekStart: number;
 } | null> {
   if (!initialized) return null;
   const db = getDB();
@@ -109,16 +112,14 @@ async function loadState(): Promise<{
   try {
     const students = await loadStudents(db);
     const lessons = await loadLessons(db);
-    const meta = await loadMetadata(db);
 
-    if (students.length === 0 && lessons.length === 0 && !meta.weekStart) {
+    if (students.length === 0 && lessons.length === 0) {
       return null;
     }
 
     return {
       students,
       lessons,
-      weekStart: meta.weekStart ? parseInt(meta.weekStart, 10) : 0,
     };
   } catch (e) {
     console.error('persistence.loadState failed:', e);

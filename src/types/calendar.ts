@@ -1,45 +1,64 @@
+export type LessonFormat = 'online' | 'offline';
+export type StudentColor = 'indigo' | 'mint' | 'coral' | 'amber' | 'plum';
+
 export interface Student {
   id: number;
   name: string;
   grade: string;
   subject: string;
+  color: StudentColor;
 }
 
 export type Schedule = Record<string, number>;
 
 export interface Lesson {
-  id: string;           // уникальный UUID
+  id: string;
   studentId: number;
-  dayIndex: number;     // 0–4
-  startSlot: number;    // 0 = 09:00, 1 = 10:00, ...
-  duration: number;     // кол-во слотов (1 = 1 час)
+  date: string;               // YYYY-MM-DD
+  time: string;               // HH:MM
+  durationMinutes: number;    // 45, 60, 90, 120
+  topic?: string;
+  format: LessonFormat;
 }
 
 export type CalendarError =
   | { type: 'CONFLICT'; message: string }
-  | { type: 'UNSCHEDULE_NOT_FOUND'; lessonId: string };
+  | { type: 'NOT_FOUND'; lessonId: string };
 
 export interface CalendarState {
   students: Student[];
   schedule: Schedule;
   lessons: Lesson[];
-  weekStart: number; // timestamp of Monday
-  showAddModal: boolean;
+  feedStart: string;          // YYYY-MM-DD, начальная дата ленты (−30 дней от сегодня)
+  feedDays: number;           // кол-во дней в ленте (по умолч. 365)
+  showAddLessonModal: boolean;
+  showAddStudentModal: boolean;
+  activeView: 'schedule' | 'students';
+  studentSearch: string;
   error: CalendarError | null;
+}
+
+export interface DayGroup {
+  type: 'single' | 'grouped' | 'free-month';
+  dateStr: string;
+  label: string;
+  days?: string[];
+  isFree?: boolean;
 }
 
 export type CalendarAction =
   | { type: 'ADD_STUDENT'; payload: Student }
   | { type: 'REMOVE_STUDENT'; payload: number }
-  | { type: 'SCHEDULE_LESSON'; payload: { studentId: number; dayIndex: number; startSlot: number } }
-  | { type: 'UNSCHEDULE_LESSON'; payload: { lessonId: string } }
-  | { type: 'MOVE_LESSON'; payload: { lessonId: string; newDayIndex: number; newStartSlot: number } }
-  | { type: 'RESIZE_LESSON'; payload: { lessonId: string; newDuration: number } }
+  | { type: 'ADD_LESSON'; payload: Lesson }
+  | { type: 'REMOVE_LESSON'; payload: { lessonId: string } }
   | { type: 'DISMISS_ERROR' }
-  | { type: 'NEXT_WEEK' }
-  | { type: 'PREV_WEEK' }
-  | { type: 'SET_WEEK'; payload: number }
-  | { type: 'TOGGLE_ADD_MODAL' }
-  | { type: 'CLOSE_ADD_MODAL' }
+  | { type: 'TOGGLE_ADD_LESSON_MODAL' }
+  | { type: 'CLOSE_ADD_LESSON_MODAL' }
+  | { type: 'TOGGLE_ADD_STUDENT_MODAL' }
+  | { type: 'CLOSE_ADD_STUDENT_MODAL' }
+  | { type: 'SET_ACTIVE_VIEW'; payload: 'schedule' | 'students' }
+  | { type: 'SET_STUDENT_SEARCH'; payload: string }
+  | { type: 'SET_FEED_START'; payload: string }
+  | { type: 'SET_FEED_DAYS'; payload: number }
   | { type: 'RESTORE_STUDENTS'; payload: Student[] }
   | { type: 'RESTORE_LESSONS'; payload: Lesson[] };
