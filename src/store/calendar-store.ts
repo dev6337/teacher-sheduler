@@ -1,4 +1,5 @@
-import type { CalendarState, CalendarAction, Lesson, CalendarError } from '@/types/calendar';
+import type { CalendarState, CalendarAction, Lesson, CalendarError, Schedule } from '@/types/calendar';
+import { getMonday } from '@/utils/dates';
 
 export const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт'] as const;
 
@@ -17,15 +18,6 @@ export const INITIAL_STATE: CalendarState = {
   showAddModal: false,
   error: null,
 };
-
-export function getMonday(d: Date): Date {
-  const date = new Date(d);
-  const day = date.getDay();
-  const diff = date.getDate() - day + (day === 0 ? -6 : 1);
-  date.setDate(diff);
-  date.setHours(0, 0, 0, 0);
-  return date;
-}
 
 /**
  * Миграция legacy модели schedule (Record<string, number>) → Lesson[]
@@ -251,6 +243,19 @@ export function calendarReducer(
 
     case 'CLOSE_ADD_MODAL':
       return { ...state, showAddModal: false };
+
+    case 'RESTORE_STUDENTS':
+      return { ...state, students: action.payload };
+
+    case 'RESTORE_LESSONS': {
+      const restoredLessons = action.payload;
+      const newSchedule: Schedule = {};
+      for (const l of restoredLessons) {
+        const slotKey = `${l.dayIndex}-${TIMES[l.startSlot]}`;
+        newSchedule[slotKey] = l.studentId;
+      }
+      return { ...state, lessons: restoredLessons, schedule: newSchedule };
+    }
 
     default:
       return state;

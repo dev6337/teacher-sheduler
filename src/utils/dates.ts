@@ -1,23 +1,39 @@
+const MONTH_SHORT = [
+  'янв.', 'фев.', 'мар.', 'апр.', 'мая', 'июня',
+  'июля', 'авг.', 'сен.', 'окт.', 'ноя.', 'дек.',
+];
+
 /**
- * Format week range in Russian locale.
- * Example: "23 – 29 августа 2025"
+ * Format week range (Mon–Fri) in Russian.
+ * Examples:
+ *   "23 – 27 января"          — same month
+ *   "29 дек. – 4 янв. 2025"   — different months, same year
+ *   "29 дек. 2024 – 4 янв. 2025" — different years
  */
 export function formatWeekRange(weekStartMs: number): string {
   const start = new Date(weekStartMs);
   const end = new Date(start);
-  end.setDate(end.getDate() + 6);
+  end.setDate(end.getDate() + 4); // Friday
 
-  const monthNames = [
-    'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-    'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
-  ];
+  const sMonth = MONTH_SHORT[start.getMonth()];
+  const eMonth = MONTH_SHORT[end.getMonth()];
+  const sameYear = start.getFullYear() === end.getFullYear();
+  const sameMonth = start.getMonth() === end.getMonth() && sameYear;
 
-  const startDay = start.getDate();
-  const endDay = end.getDate();
-  const endMonth = monthNames[end.getMonth()];
-  const endYear = end.getFullYear();
+  if (sameMonth) {
+    return `${start.getDate()} – ${end.getDate()} ${sMonth}`;
+  }
+  if (sameYear) {
+    return `${start.getDate()} ${sMonth} – ${end.getDate()} ${eMonth}`;
+  }
+  return `${start.getDate()} ${sMonth} ${start.getFullYear()} – ${end.getDate()} ${eMonth} ${end.getFullYear()}`;
+}
 
-  return `${startDay} – ${endDay} ${endMonth} ${endYear}`;
+/**
+ * Format a single day: "29 дек."
+ */
+export function formatDayDate(date: Date): string {
+  return `${date.getDate()} ${MONTH_SHORT[date.getMonth()]}`;
 }
 
 /**

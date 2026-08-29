@@ -40,4 +40,6 @@ export type CalendarAction =
   | { type: 'PREV_WEEK' }
   | { type: 'SET_WEEK'; payload: number }
   | { type: 'TOGGLE_ADD_MODAL' }
-  | { type: 'CLOSE_ADD_MODAL' };
+  | { type: 'CLOSE_ADD_MODAL' }
+  | { type: 'RESTORE_STUDENTS'; payload: Student[] }
+  | { type: 'RESTORE_LESSONS'; payload: Lesson[] };
