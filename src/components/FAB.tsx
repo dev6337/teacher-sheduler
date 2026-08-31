@@ -1,7 +1,6 @@
 "use client";
 
 import styles from './FAB.module.css';
-import AddStudentModal from './AddStudentModal';
 interface FABProps {
   onClick: (e: React.MouseEvent) => void;
 }

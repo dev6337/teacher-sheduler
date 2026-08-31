@@ -1,73 +1,76 @@
 "use client";
 
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useCalendar } from '@/store/CalendarContext';
-import { useLessonId } from '@/store/CalendarContext';
 import { formatDate } from '@/utils/dates';
 import { DURATIONS } from '@/store/calendar-store';
-import Toast from './Toast';
+import { createUUID } from '@/types/calendar';
+import type { UUID } from '@/types/calendar';
+import { checkTimeConflict } from '@/lib/conflict';
 
 export default function AddLessonModal() {
   const { state, dispatch } = useCalendar();
-  const generateLessonId = useLessonId();
   const [topic, setTopic] = useState('');
-  const [selectedStudent, setSelectedStudent] = useState<number | ''>('');
+  const [selectedStudent, setSelectedStudent] = useState<UUID | ''>('');
   const [selectedDate, setSelectedDate] = useState(formatDate(new Date()));
   const [selectedTime, setSelectedTime] = useState('15:00');
   const [selectedDuration, setSelectedDuration] = useState(60);
   const [selectedFormat, setSelectedFormat] = useState<'online' | 'offline'>('online');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [toast, setToast] = useState<{ message: string; show: boolean }>({ message: '', show: false });
+  const [toast, setToast] = useState<{ message: string; show: boolean; type: 'error' | 'success' }>({ message: '', show: false, type: 'success' });
+
+  useEffect(() => {
+    if (!toast.show) return;
+    const timer = setTimeout(() => setToast(prev => ({ ...prev, show: false })), 2500);
+    return () => clearTimeout(timer);
+  }, [toast.show]);
 
   const handleClose = useCallback(() => {
-    dispatch({ type: 'CLOSE_ADD_LESSON_MODAL' });
+    dispatch({ type: 'TOGGLE_LESSON_MODAL' });
   }, [dispatch]);
 
-  const handleSubmit = useCallback(async (e: React.FormEvent) => {
+  const handleSubmit = useCallback((e: React.FormEvent) => {
     e.preventDefault();
     
     if (!selectedStudent) {
-      setToast({ message: 'Выберите ученика', show: true });
+      setToast({ message: 'Выберите ученика', show: true, type: 'error' });
       return;
     }
 
-    setIsSubmitting(true);
-    
-    // Simulate async operation for better UX
-    await new Promise(resolve => setTimeout(resolve, 100));
+    // Check for time conflicts
+    if (checkTimeConflict(selectedStudent, selectedDate, selectedTime, selectedDuration, state.occurrences)) {
+      setToast({ message: 'Пересечение: в этот день на это время уже есть урок', show: true, type: 'error' });
+      return;
+    }
 
-    const lesson = {
-      id: generateLessonId(),
-      studentId: selectedStudent as number,
+    const occurrence = {
+      id: createUUID(),
+      seriesId: undefined,
+      studentId: selectedStudent as UUID,
       date: selectedDate,
       time: selectedTime,
       durationMinutes: selectedDuration,
       topic: topic || undefined,
       format: selectedFormat,
+      status: 'scheduled' as const,
+      createdAt: new Date().toISOString(),
     };
 
-    dispatch({ type: 'ADD_LESSON', payload: lesson });
-    handleClose();
+    dispatch({ type: 'ADD_OCCURRENCE', payload: occurrence });
+    dispatch({ type: 'TOGGLE_LESSON_MODAL' });
     setTopic('');
     setSelectedStudent('');
     setSelectedDate(formatDate(new Date()));
     setSelectedTime('15:00');
     setSelectedDuration(60);
     setSelectedFormat('online');
-    setIsSubmitting(false);
-    setToast({ message: 'Урок добавлен', show: true });
-  }, [dispatch, generateLessonId, handleClose, selectedStudent, selectedDate, selectedTime, selectedDuration, selectedFormat, topic]);
+    setToast({ message: 'Урок добавлен', show: true, type: 'success' });
+  }, [dispatch, selectedStudent, selectedDate, selectedTime, selectedDuration, selectedFormat, topic, state.occurrences]);
 
   if (!state.showAddLessonModal) return null;
 
   return (
     <>
-      {toast.show && (
-        <Toast
-          message={toast.message}
-          onClose={() => setToast(prev => ({ ...prev, show: false }))}
-        />
-      )}
+      {toast.show && <div className={`toast ${toast.type}`}>{toast.message}</div>}
       <div className="modal-overlay active" onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}>
         <div className="modal">
           <div className="modal-handle" />
@@ -84,10 +87,9 @@ export default function AddLessonModal() {
               <label className="form-label">ученик</label>
               <select
                 className="form-select"
-                value={selectedStudent}
-                onChange={(e) => setSelectedStudent(Number(e.target.value))}
+                value={selectedStudent || ''}
+                onChange={(e) => setSelectedStudent(e.target.value as UUID)}
                 required
-                disabled={isSubmitting}
               >
                 <option value="">Выберите ученика</option>
                 {state.students.map(s => (
@@ -103,7 +105,6 @@ export default function AddLessonModal() {
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
                 required
-                disabled={isSubmitting}
               />
             </div>
             <div className="form-row">
@@ -115,7 +116,6 @@ export default function AddLessonModal() {
                   value={selectedTime}
                   onChange={(e) => setSelectedTime(e.target.value)}
                   required
-                  disabled={isSubmitting}
                 />
               </div>
               <div className="form-group">
@@ -124,7 +124,6 @@ export default function AddLessonModal() {
                   className="form-select mono"
                   value={selectedDuration}
                   onChange={(e) => setSelectedDuration(Number(e.target.value))}
-                  disabled={isSubmitting}
                 >
                   {DURATIONS.map(d => (
                     <option key={d.value} value={d.value}>{d.label}</option>
@@ -140,7 +139,6 @@ export default function AddLessonModal() {
                 placeholder="Например: квадратные уравнения"
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
-                disabled={isSubmitting}
               />
             </div>
             <div className="form-group">
@@ -149,7 +147,6 @@ export default function AddLessonModal() {
                 className="form-select"
                 value={selectedFormat}
                 onChange={(e) => setSelectedFormat(e.target.value as 'online' | 'offline')}
-                disabled={isSubmitting}
               >
                 <option value="online">Онлайн</option>
                 <option value="offline">Очно</option>
@@ -158,9 +155,9 @@ export default function AddLessonModal() {
             <button
               type="submit"
               className="btn-primary"
-              disabled={!selectedStudent || isSubmitting}
+              disabled={!selectedStudent}
             >
-              {isSubmitting ? 'Добавление...' : 'Добавить урок'}
+              Добавить урок
             </button>
           </form>
         </div>

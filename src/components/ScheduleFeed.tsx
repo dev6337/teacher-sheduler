@@ -1,290 +1,200 @@
 "use client";
 
-import { useRef, useEffect, useCallback } from 'react';
-
+import { useState, useEffect, useRef, forwardRef } from 'react';
 import styles from './ScheduleFeed.module.css';
 import { useCalendar } from '@/store/CalendarContext';
 import { COLORS } from '@/store/calendar-store';
-import { formatDate, formatMonthHeader, getWeekdayName, parseDate, groupDaysByMonth } from '@/utils/dates';
-import type { DayGroup, Lesson, Student } from '@/types/calendar';
+import { formatDate, formatMonthHeader, getWeekdayName, parseDate, getOccurrencesForMonth, formatDayDate } from '@/utils/dates';
+import type { LessonOccurrence, Student } from '@/types/calendar';
 
 const todayStr = formatDate(new Date());
+const today = parseDate(todayStr);
+
+interface MonthView {
+  year: number;
+  month: number; // 0-11
+  occurrences: Map<string, LessonOccurrence[]>;
+}
 
 export default function ScheduleFeed() {
-  const { state, isLoaded } = useCalendar();
-  const todayRef = useRef<HTMLDivElement>(null);
+  const { state, isLoaded, dispatch } = useCalendar();
+  const [months, setMonths] = useState<MonthView[]>([]);
+  const firstMonthRef = useRef<HTMLDivElement>(null);
+  const lastMonthRef = useRef<HTMLDivElement>(null);
 
-  // Scroll to today on mount using IntersectionObserver
-  const scrollToToday = useCallback(() => {
-    if (todayRef.current) {
-      todayRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  }, []);
-
+  // Initialize with current month
   useEffect(() => {
     if (!isLoaded) return;
+    const year = today.getFullYear();
+    const month = today.getMonth();
+    const occ = getOccurrencesForMonth(state.occurrences, year, month);
+    setMonths([{ year, month, occurrences: occ }]);
+  }, [isLoaded, state.occurrences]);
 
-    const feedEnd = new Date(parseDate(state.feedStart).getTime() + state.feedDays * 86400000);
-    const todayDate = parseDate(todayStr);
-    const feedStart = parseDate(state.feedStart);
+  // IntersectionObserver for month pagination
+  useEffect(() => {
+    if (months.length === 0) return;
 
-    if (todayDate >= feedStart && todayDate < feedEnd && todayRef.current) {
-      const observer = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) {
-              todayRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              observer.disconnect();
-              return;
-            }
+    const observerOptions = { threshold: 0.5 };
+
+    const firstObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          // Load previous month
+          const { year, month } = months[0];
+          let prevYear = year;
+          let prevMonth = month - 1;
+          if (prevMonth < 0) {
+            prevMonth = 11;
+            prevYear--;
           }
-        },
-        { root: null, rootMargin: '0px', threshold: 0.3 }
-      );
-      observer.observe(todayRef.current);
-      return () => observer.disconnect();
-    }
-  }, [isLoaded, state.feedStart, state.feedDays]);
+          const occ = getOccurrencesForMonth(state.occurrences, prevYear, prevMonth);
+          setMonths((prev) => [{ year: prevYear, month: prevMonth, occurrences: occ }, ...prev]);
+        }
+      }
+    }, observerOptions);
 
-  // Show skeleton only when no data exists
-  if (!isLoaded && state.lessons.length === 0) {
+    const lastObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          // Load next month
+          const { year, month } = months[months.length - 1];
+          let nextYear = year;
+          let nextMonth = month + 1;
+          if (nextMonth > 11) {
+            nextMonth = 0;
+            nextYear++;
+          }
+          const occ = getOccurrencesForMonth(state.occurrences, nextYear, nextMonth);
+          setMonths((prev) => [...prev, { year: nextYear, month: nextMonth, occurrences: occ }]);
+        }
+      }
+    }, observerOptions);
+
+    if (firstMonthRef.current) firstObserver.observe(firstMonthRef.current);
+    if (lastMonthRef.current) lastObserver.observe(lastMonthRef.current);
+
+    return () => {
+      firstObserver.disconnect();
+      lastObserver.disconnect();
+    };
+  }, [months, state.occurrences]);
+
+  if (!isLoaded) {
     return <ScheduleSkeleton />;
   }
 
-  const lessonsByDate = new Map<string, Lesson[]>();
-  for (const lesson of state.lessons) {
-    const arr = lessonsByDate.get(lesson.date) ?? [];
-    arr.push(lesson);
-    lessonsByDate.set(lesson.date, arr);
-  }
-
-  const grouped = groupDaysByMonth(state.lessons, state.feedStart, state.feedDays);
-  let totalLessons = 0;
-  for (const lesson of state.lessons) {
-    const d = parseDate(lesson.date);
-    const feedStart = parseDate(state.feedStart);
-    const feedEnd = new Date(feedStart.getTime() + state.feedDays * 86400000);
-    if (d >= feedStart && d < feedEnd) {
-      totalLessons++;
-    }
-  }
-
-  if (grouped.length === 0) {
+  if (months.length === 0 || state.occurrences.filter(o => o.status !== 'cancelled').length === 0) {
     return <EmptyState />;
   }
+
+  const totalLessons = state.occurrences.filter(o => o.status !== 'cancelled').length;
 
   return (
     <div>
       <div className={styles.feedIntro}>
-        <div className={styles.feedTitle}>лента на год</div>
+        <div className={styles.feedTitle}>лента</div>
         <div className={styles.feedCount}>{totalLessons} уроков</div>
       </div>
 
-      {grouped.map((month) => (
+      {months.map((m, idx) => (
         <MonthBlock
-          key={`${month.month}-${month.year}`}
-          month={month}
+          key={`${m.year}-${m.month}`}
+          month={m}
           students={state.students}
-          lessonsByDate={lessonsByDate}
-          todayStr={todayStr}
-          todayRef={todayRef}
+          ref={idx === 0 ? firstMonthRef : idx === months.length - 1 ? lastMonthRef : undefined}
         />
       ))}
     </div>
   );
 }
 
-function MonthBlock({
-  month,
-  students,
-  lessonsByDate,
-  todayStr,
-  todayRef,
-}: {
-  month: { month: string; year: number; groups: DayGroup[] };
+interface MonthBlockProps {
+  month: MonthView;
   students: Student[];
-  lessonsByDate: Map<string, Lesson[]>;
-  todayStr: string;
-  todayRef: React.RefObject<HTMLDivElement | null>;
-}) {
-  return (
-    <div>
-      <div className={styles.monthHeader}>
-        {month.month} {month.year}
-      </div>
+}
 
-      {month.groups.map((group) => {
-        const isToday = group.dateStr === todayStr;
-        const isPast = group.dateStr < todayStr;
+const MonthBlock = forwardRef<HTMLDivElement, MonthBlockProps>(({ month, students }, ref) => {
+  const { dispatch } = useCalendar();
+  const { occurrences } = month;
+  if (occurrences.size === 0) return null;
+
+  // Sort dates
+  const dates = Array.from(occurrences.keys()).sort();
+
+  return (
+    <div ref={ref}>
+      <div className={styles.monthHeader}>
+        {formatMonthHeader(new Date(month.year, month.month, 1))}
+      </div>
+      {dates.map((dateStr) => {
+        const occs = occurrences.get(dateStr) || [];
+        const isToday = dateStr === todayStr;
+        const isPast = dateStr < todayStr;
 
         return (
-          <DayGroupBlock
-            key={group.dateStr}
-            group={group}
-            students={students}
-            lessonsByDate={lessonsByDate}
-            isPast={isPast}
-            isToday={isToday}
-            ref={isToday ? todayRef : undefined}
-          />
+          <div
+            key={dateStr}
+            className={`${styles.singleBlock} ${isPast ? styles.isPast : ''} ${isToday ? styles.isToday : ''}`}
+          >
+            <div className={styles.singleHeader}>
+              <div className={styles.singleDay}>{formatDayDate(parseDate(dateStr))}</div>
+              <div className={styles.singleWeekday}>{getWeekdayName(parseDate(dateStr))}</div>
+            </div>
+            <div className={styles.lessonsContainer}>
+              {occs.map((occ) => {
+                const student = students.find(s => s.id === occ.studentId);
+                const color = student ? COLORS.find(c => c.name === student.color) : undefined;
+                const handleCancel = () => {
+                  dispatch({ type: 'UPDATE_OCCURRENCE', payload: { ...occ, status: 'cancelled' as const } });
+                };
+                return (
+                  <div
+                    key={occ.id}
+                    className={styles.lessonCard}
+                    style={{ borderLeftColor: color?.value || '#ccc' }}
+                  >
+                    <div className={styles.lessonContent}>
+                      <div className={styles.lessonTime}>{occ.time}</div>
+                      <div className={styles.lessonStudent}>{student?.name || 'Неизвестно'}</div>
+                      {occ.topic && <div className={styles.lessonTopic}>{occ.topic}</div>}
+                      <div className={styles.lessonDuration}>{occ.durationMinutes} мин</div>
+                    </div>
+                    <button
+                      className={styles.lessonCancelBtn}
+                      onClick={handleCancel}
+                      title="Отменить урок"
+                    >
+                      <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         );
       })}
     </div>
   );
-}
+});
 
-function DayGroupBlock({
-  group,
-  students,
-  lessonsByDate,
-  isPast,
-  isToday,
-  ref,
-}: {
-  group: DayGroup;
-  students: Student[];
-  lessonsByDate: Map<string, Lesson[]>;
-  isPast: boolean;
-  isToday: boolean;
-  ref?: React.RefObject<HTMLDivElement | null>;
-}) {
-  if (group.type === 'free-month') {
-    // Parse range label like "1–30 авг."
-    const rangeMatch = group.label.match(/^(\d+)[^\d]*(\d+)[^\d]*(.+)$/);
-    const rangeStart = rangeMatch ? rangeMatch[1] : '';
-    const rangeEnd = rangeMatch ? rangeMatch[2] : '';
-    const rangeMonth = rangeMatch ? rangeMatch[3] : '';
-
-    return (
-      <div
-        ref={ref}
-        className={`${styles.groupedBlock} ${isPast ? styles.isPast : ''}`}
-      >
-        <div className={styles.groupedHeader}>
-          <div className={styles.groupedRange}>
-            <span className={styles.groupedRangeStart}>{rangeStart}</span>
-            <span className={styles.groupedRangeSep}>–</span>
-            <span className={styles.groupedRangeEnd}>{rangeEnd}</span>
-            <span className={styles.groupedRangeMonth}>{rangeMonth}</span>
-          </div>
-        </div>
-        <div className={styles.groupedLabel}>нет уроков</div>
-      </div>
-    );
-  }
-
-  // Single day or grouped days between lessons
-  const dayLessons = lessonsByDate.get(group.dateStr) ?? [];
-  const hasLesson = dayLessons.length > 0;
-
-  // Free range — show as a block with range label
-  if (group.isFree) {
-    const rangeMatch = group.label.match(/^(\d+)[^\d]*(\d+)[^\d]*(.+)$/);
-    const rangeStart = rangeMatch ? rangeMatch[1] : '';
-    const rangeEnd = rangeMatch ? rangeMatch[2] : '';
-    const rangeMonth = rangeMatch ? rangeMatch[3] : '';
-
-    return (
-      <div
-        ref={ref}
-        className={`${styles.groupedBlock} ${isPast ? styles.isPast : ''}`}
-      >
-        <div className={styles.groupedHeader}>
-          <div className={styles.groupedRange}>
-            <span className={styles.groupedRangeStart}>{rangeStart}</span>
-            <span className={styles.groupedRangeSep}>–</span>
-            <span className={styles.groupedRangeEnd}>{rangeEnd}</span>
-            <span className={styles.groupedRangeMonth}>{rangeMonth}</span>
-          </div>
-        </div>
-        <div className={styles.groupedLabel}>нет уроков</div>
-      </div>
-    );
-  }
-
-  // Single day with lesson
-  if (hasLesson) {
-    return (
-      <div
-        ref={ref}
-        className={`${styles.dayBlock} ${isToday ? styles.isToday : ''} ${isPast ? styles.isPast : ''}`}
-      >
-        <div className={styles.dayHeader}>
-          <div className={styles.dayDate}>{parseDate(group.dateStr).getDate()}</div>
-          <div className={styles.dayMeta}>
-            <div className={styles.dayWeekday}>{getWeekdayName(parseDate(group.dateStr))}</div>
-            <div className={styles.dayMonth}>{parseDate(group.dateStr).toLocaleString('ru', { month: 'long' })}</div>
-          </div>
-        </div>
-
-        <div className={styles.lessons}>
-          {dayLessons.sort((a, b) => a.time.localeCompare(b.time)).map((lesson) => {
-            const student = students.find((s) => s.id === lesson.studentId);
-            if (!student) return null;
-            const color = COLORS.find((c) => c.name === student.color);
-            const colorValue = color?.value ?? COLORS[0].value;
-            const colorSoft = color?.soft ?? COLORS[0].soft;
-
-            return (
-              <div
-                key={lesson.id}
-                className={styles.lesson}
-                style={{
-                  ['--lesson-color' as string]: colorValue,
-                  ['--lesson-bg' as string]: colorSoft,
-                }}
-              >
-                <div className={styles.lessonTime}>
-                  <div className={`${styles.lessonStart} mono`}>{lesson.time}</div>
-                  <div className={`${styles.lessonDuration} mono`}>{lesson.durationMinutes} мин</div>
-                </div>
-                <div className={styles.lessonBody}>
-                  <div className={styles.lessonStudent}>{student.name}</div>
-                  <div className={styles.lessonTopic}>
-                    {lesson.topic ?? 'Тема не указана'} · {lesson.format === 'online' ? 'онлайн' : 'очно'}
-                  </div>
-                </div>
-                <div className={styles.lessonFormat}>
-                  {lesson.format === 'online' ? '◉' : '◎'}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
-  // Single day without lesson (shouldn't happen with new grouping, fallback)
-  return (
-    <div
-      ref={ref}
-      className={`${styles.dayBlock} ${isPast ? styles.isPast : ''} ${styles.groupedDay}`}
-    >
-      <div className={styles.dayHeader}>
-        <div className={styles.dayDate}>{parseDate(group.dateStr).getDate()}</div>
-        <div className={styles.dayMeta}>
-          <div className={styles.dayWeekday}>{getWeekdayName(parseDate(group.dateStr))}</div>
-          <div className={styles.dayMonth}>{parseDate(group.dateStr).toLocaleString('ru', { month: 'long' })}</div>
-        </div>
-      </div>
-      <div className={styles.dayEmpty}>нет уроков</div>
-    </div>
-  );
-}
+MonthBlock.displayName = 'MonthBlock';
 
 function ScheduleSkeleton() {
   return (
     <div>
       <div className={styles.feedIntro}>
-        <div className={styles.feedTitle}>лента на год</div>
-        <div className={`${styles.feedCount} skeleton`} style={{ width: '80px' }} />
+        <div className={`${styles.feedTitle} skeleton`} style={{ width: '100px' }} />
+        <div className={`${styles.feedCount} skeleton`} style={{ width: '60px' }} />
       </div>
-      {[...Array(5)].map((_, i) => (
-        <div key={i} className={styles.skeletonBlock}>
-          <div className={`${styles.skeletonText} skeleton`} style={{ width: '60px', height: '28px', marginBottom: '12px' }} />
-          <div className={`${styles.skeletonText} skeleton`} />
-          <div className={`${styles.skeletonText} skeleton`} style={{ width: '70%' }} />
+      {[...Array(2)].map((_, i) => (
+        <div key={i}>
+          <div className={`${styles.monthHeader} skeleton`} style={{ height: '20px', marginBottom: '12px' }} />
+          {[...Array(3)].map((_, j) => (
+            <div key={j} className={`${styles.singleBlock} skeleton`} style={{ height: '100px', marginBottom: '8px' }} />
+          ))}
         </div>
       ))}
     </div>
@@ -295,10 +205,8 @@ function EmptyState() {
   return (
     <div className="empty-state">
       <div className="empty-state-icon">📅</div>
-      <div className="empty-state-title">Пока нет уроков</div>
-      <div className="empty-state-description">
-        Нажмите + чтобы добавить первый урок в расписание
-      </div>
+      <div className="empty-state-title">Нет расписания</div>
+      <div className="empty-state-description">Добавьте ученика и урок, чтобы начать</div>
     </div>
   );
 }

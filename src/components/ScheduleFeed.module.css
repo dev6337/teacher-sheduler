@@ -278,3 +278,141 @@
   text-transform: lowercase;
   letter-spacing: 0.3px;
 }
+
+/* New month-based layout */
+.singleBlock {
+  padding: 16px 0 8px;
+  border-top: 1px solid var(--line-secondary);
+}
+
+.singleBlock:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+
+.singleBlock.isPast {
+  opacity: 0.65;
+}
+
+.singleBlock.isToday {
+}
+
+.singleHeader {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.singleDay {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.singleWeekday {
+  font-size: 13px;
+  color: var(--ink-muted);
+  text-transform: lowercase;
+}
+
+.singleBlock.isToday .singleDay {
+  color: var(--accent);
+  font-size: 20px;
+}
+
+.singleBlock.isToday .singleWeekday::before {
+  content: '· сегодня · ';
+  color: var(--error);
+  font-weight: 500;
+  margin-right: 4px;
+}
+
+.lessonsContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lessonCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg-card);
+  border-left: 4px solid;
+  border-radius: var(--radius-md);
+  transition: all 0.18s ease;
+  box-shadow: var(--shadow-sm);
+}
+
+.lessonCard:hover {
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+.lessonContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.lessonTime {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin-bottom: 2px;
+}
+
+.lessonStudent {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+
+.lessonTopic {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+
+.lessonDuration {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.lessonCancelBtn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--line-primary);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  opacity: 0;
+}
+
+.lessonCard:hover .lessonCancelBtn {
+  opacity: 1;
+}
+
+.lessonCancelBtn:hover {
+  background: var(--error-light);
+  border-color: var(--error);
+  color: var(--error);
+}

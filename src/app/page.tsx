@@ -7,27 +7,23 @@ import StudentList from '@/components/StudentList';
 import FAB from '@/components/FAB';
 import AddLessonModal from '@/components/AddLessonModal';
 import AddStudentModal from '@/components/AddStudentModal';
+import AddSeriesModal from '@/components/AddSeriesModal';
+import SeriesListModal from '@/components/SeriesListModal';
+import ExportModal from '@/components/ExportModal';
+import ImportModal from '@/components/ImportModal';
 import { useCalendar } from '@/store/CalendarContext';
 
 export default function Home() {
   const { state, dispatch } = useCalendar();
 
   const handleFabClick = useCallback((e: React.MouseEvent) => {
-    if (state.activeView === 'schedule') {
-      dispatch({ type: 'TOGGLE_ADD_LESSON_MODAL' });
-    } else {
-      dispatch({ type: 'TOGGLE_ADD_STUDENT_MODAL' });
-    }
+    dispatch({ type: state.activeView === 'schedule' ? 'TOGGLE_LESSON_MODAL' : 'TOGGLE_STUDENT_MODAL' });
   }, [dispatch, state.activeView]);
 
   return (
     <>
       <Header />
-      <main style={{
-        maxWidth: '720px',
-        margin: '0 auto',
-        padding: '0 20px 120px',
-      }}>
+      <main className="main-content">
         {state.activeView === 'schedule' ? (
           <section className="view active" id="view-schedule">
             <ScheduleFeed />
@@ -41,6 +37,10 @@ export default function Home() {
       <FAB onClick={handleFabClick} />
       <AddLessonModal />
       <AddStudentModal />
+      {state.showAddSeriesModal && <AddSeriesModal />}
+      {state.showSeriesListModal && <SeriesListModal onClose={() => dispatch({ type: 'TOGGLE_SERIES_LIST_MODAL' })} />}
+      {state.showExportModal && <ExportModal />}
+      {state.showImportModal && <ImportModal />}
     </>
   );
 }

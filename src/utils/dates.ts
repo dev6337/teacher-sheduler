@@ -1,5 +1,10 @@
-import type { Lesson } from '@/types/calendar';
+import type { LessonOccurrence } from '@/types/calendar';
 import type { DayGroup } from '@/types/calendar';
+
+export function getTodayStr(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 const MONTHS_FULL = [
   'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
@@ -18,9 +23,36 @@ const WEEKDAYS = [
 
 export const WEEKDAYS_SHORT = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 
-export const MONTHS = MONTHS_FULL;
-export const MONTHS_NAMES = MONTHS_NOM;
-export const WEEKDAY_NAMES = WEEKDAYS;
+export function parseRangeLabel(label: string): { start: string; end: string; month: string } {
+  const match = label.match(/^(\d+)[^\d]*(\d+)[^\d]*(.+)$/);
+  return { start: match?.[1] || '', end: match?.[2] || '', month: match?.[3] || '' };
+}
+
+/**
+ * Get occurrences for a specific month (year, month 0-11).
+ * Returns only non-cancelled occurrences, grouped by date.
+ */
+export function getOccurrencesForMonth(
+  occurrences: LessonOccurrence[],
+  year: number,
+  month: number
+): Map<string, LessonOccurrence[]> {
+  const result = new Map<string, LessonOccurrence[]>();
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  
+  for (const occ of occurrences) {
+    if (occ.status === 'cancelled') continue;
+    const occDate = parseDate(occ.date);
+    if (occDate >= firstDay && occDate <= lastDay) {
+      const key = formatDate(occDate);
+      if (!result.has(key)) result.set(key, []);
+      result.get(key)!.push(occ);
+    }
+  }
+  
+  return result;
+}
 
 /**
  * Format date string YYYY-MM-DD to Date object.
@@ -52,18 +84,6 @@ export function formatMonthHeader(date: Date): string {
 }
 
 /**
- * Get the Monday of the week containing the given date.
- */
-export function getMonday(date: Date): Date {
-  const d = new Date(date);
-  const day = d.getDay();
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-  d.setDate(diff);
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
-/**
  * Get weekday name in Russian.
  */
 export function getWeekdayName(date: Date): string {
@@ -76,22 +96,23 @@ export function getWeekdayName(date: Date): string {
  * - Months without lessons: show 4 groups (first day of each ~7-day period).
  */
 export function groupDaysByMonth(
-  lessons: Lesson[],
+  occurrences: LessonOccurrence[],
   feedStart: string,
   feedDays: number
 ): { month: string; year: number; groups: DayGroup[] }[] {
   const start = parseDate(feedStart);
   const todayStr = formatDate(new Date());
 
-  // Collect lesson dates per month
+  // Collect lesson dates per month (filter out cancelled)
   const lessonDatesByMonth = new Map<number, Set<string>>();
-  for (const lesson of lessons) {
-    const d = parseDate(lesson.date);
+  for (const occ of occurrences) {
+    if (occ.status === 'cancelled') continue;
+    const d = parseDate(occ.date);
     const monthKey = d.getMonth();
     if (!lessonDatesByMonth.has(monthKey)) {
       lessonDatesByMonth.set(monthKey, new Set());
     }
-    lessonDatesByMonth.get(monthKey)!.add(lesson.date);
+    lessonDatesByMonth.get(monthKey)!.add(occ.date);
   }
 
   const result: { month: string; year: number; groups: DayGroup[] }[] = [];

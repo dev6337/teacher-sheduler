@@ -32,6 +32,38 @@ export default function Header() {
             Ученики
           </button>
         </nav>
+        {state.activeView === 'schedule' && (
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button
+              className="btn btn-secondary"
+              onClick={() => dispatch({ type: 'TOGGLE_SERIES_LIST_MODAL' })}
+              style={{ fontSize: '12px', padding: '6px 12px' }}
+            >
+              Мои серии
+            </button>
+            <button
+              className="btn btn-secondary"
+              onClick={() => dispatch({ type: 'TOGGLE_SERIES_MODAL' })}
+              style={{ fontSize: '12px', padding: '6px 12px' }}
+            >
+              + Серия
+            </button>
+            <button
+              className="btn btn-secondary"
+              onClick={() => dispatch({ type: 'TOGGLE_EXPORT_MODAL' })}
+              style={{ fontSize: '12px', padding: '6px 12px' }}
+            >
+              ⬇ Экспорт
+            </button>
+            <button
+              className="btn btn-secondary"
+              onClick={() => dispatch({ type: 'TOGGLE_IMPORT_MODAL' })}
+              style={{ fontSize: '12px', padding: '6px 12px' }}
+            >
+              ⬆ Импорт
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );
