@@ -1,9 +1,7 @@
+'use client';
+
 import '@/styles/globals.css';
 import { CalendarProvider } from '@/store/CalendarContext';
-
-export const viewport = {
-  themeColor: '#F5F4F0',
-};
 
 export default function RootLayout({
   children,
@@ -11,7 +9,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ru">
+    <html lang="ru" suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="mobile-web-app-capable" content="yes" />

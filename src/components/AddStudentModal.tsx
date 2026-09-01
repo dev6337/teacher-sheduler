@@ -43,6 +43,7 @@ export default function AddStudentModal() {
 
     dispatch({ type: 'ADD_STUDENT', payload: student });
     dispatch({ type: 'TOGGLE_STUDENT_MODAL' });
+    dispatch({ type: 'SET_ACTIVE_VIEW', payload: 'students' });
     setName('');
     setGrade('');
     setSelectedColor('indigo');

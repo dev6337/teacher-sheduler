@@ -1,30 +1,71 @@
 import type { Student, RecurrenceSeries, LessonOccurrence, CalendarState } from '@/types/calendar';
-import { CapacitorSQLite, SQLiteConnection } from '@capacitor-community/sqlite';
+import { CapacitorSQLite, SQLiteConnection, type SQLiteDBConnection } from '@capacitor-community/sqlite';
+import { Capacitor } from '@capacitor/core';
 
-let db: any = null;
+let db: SQLiteDBConnection | null = null;
+let dbPromise: Promise<SQLiteDBConnection> | null = null;
+let sqliteConnection: SQLiteConnection | null = null;
+let webStoreReady = false;
+const dbName = 'mathschedule';
 
-async function getDB(): Promise<any> {
-  if (db) return db;
+async function initializeWebPlatform(): Promise<void> {
+  if (webStoreReady) return;
+  try {
+    // Register jeep-sqlite custom element
+    const { defineCustomElements } = await import('jeep-sqlite/loader');
+    defineCustomElements(window);
 
-  const sqliteConnection = new SQLiteConnection(CapacitorSQLite);
-  db = await sqliteConnection.createConnection('mathschedule.db', false, 'no-encryption', 1, false);
-  await db.open();
+    // Wait for custom element to be defined
+    await customElements.whenDefined('jeep-sqlite');
 
-  // Run migrations
-  await migrateToV1();
+    // Create and append jeep-sqlite element to DOM if not present
+    if (!document.querySelector('jeep-sqlite')) {
+      const jeepEl = document.createElement('jeep-sqlite');
+      document.body.appendChild(jeepEl);
+    }
 
-  return db;
+    // jeep-sqlite locates sql-wasm.wasm itself at /assets/sql-wasm.wasm
+    sqliteConnection = sqliteConnection ?? new SQLiteConnection(CapacitorSQLite);
+    await sqliteConnection.initWebStore();
+
+    webStoreReady = true;
+  } catch (e) {
+    console.error('Failed to initialize web platform:', e);
+    throw e; // не даём getDB продолжить с "полуготовым" состоянием
+  }
 }
 
-async function migrateToV1(): Promise<void> {
-  // Check current schema version (PRAGMA user_version defaults to 0)
-  const versionRes = await db.query('PRAGMA user_version');
-  const currentVersion = versionRes.values?.[0]?.[0] ?? 0;
+async function getDB(): Promise<SQLiteDBConnection> {
+  if (db) return db;
 
-  if (currentVersion >= 1) return; // Already migrated
+  dbPromise ??= openDatabase().catch((e) => {
+    dbPromise = null;
+    console.error('Failed to initialize database:', e);
+    throw e;
+  });
+  return dbPromise;
+}
 
-  // Create students table
-  await db.execute(`
+async function openDatabase(): Promise<SQLiteDBConnection> {
+  await initializeWebPlatform();
+  sqliteConnection = sqliteConnection ?? new SQLiteConnection(CapacitorSQLite);
+  const connectionExists = await sqliteConnection.isConnection(dbName, false);
+  const connection = connectionExists.result
+    ? await sqliteConnection.retrieveConnection(dbName, false)
+    : await sqliteConnection.createConnection(dbName, false, 'no-encryption', 1, false);
+
+  await connection.open();
+  await migrateToV1(connection);
+  db = connection;
+  return connection;
+}
+
+async function migrateToV1(connection: SQLiteDBConnection): Promise<void> {
+  const versionRes = await connection.query('PRAGMA user_version');
+  let currentVersion = versionRes.values?.[0]?.user_version ?? 0;
+
+  if (currentVersion < 1) {
+    await connection.execute(`
     CREATE TABLE IF NOT EXISTS students (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -34,10 +75,9 @@ async function migrateToV1(): Promise<void> {
       contacts TEXT NOT NULL DEFAULT '[]',
       createdAt TEXT NOT NULL
     )
-  `);
+    `);
 
-  // Create recurrence_series table
-  await db.execute(`
+    await connection.execute(`
     CREATE TABLE IF NOT EXISTS recurrence_series (
       id TEXT PRIMARY KEY,
       studentId TEXT NOT NULL,
@@ -51,10 +91,9 @@ async function migrateToV1(): Promise<void> {
       createdAt TEXT NOT NULL,
       FOREIGN KEY (studentId) REFERENCES students(id) ON DELETE CASCADE
     )
-  `);
+    `);
 
-  // Create lesson_occurrences table
-  await db.execute(`
+    await connection.execute(`
     CREATE TABLE IF NOT EXISTS lesson_occurrences (
       id TEXT PRIMARY KEY,
       seriesId TEXT,
@@ -69,15 +108,20 @@ async function migrateToV1(): Promise<void> {
       FOREIGN KEY (seriesId) REFERENCES recurrence_series(id) ON DELETE SET NULL,
       FOREIGN KEY (studentId) REFERENCES students(id) ON DELETE CASCADE
     )
-  `);
+    `);
 
-  // Create indices for fast queries
-  await db.execute(`CREATE INDEX IF NOT EXISTS idx_occurrences_date ON lesson_occurrences(date)`);
-  await db.execute(`CREATE INDEX IF NOT EXISTS idx_occurrences_student ON lesson_occurrences(studentId)`);
-  await db.execute(`CREATE INDEX IF NOT EXISTS idx_series_student ON recurrence_series(studentId)`);
+    await connection.execute(`CREATE INDEX IF NOT EXISTS idx_occurrences_date ON lesson_occurrences(date)`);
+    await connection.execute(`CREATE INDEX IF NOT EXISTS idx_occurrences_student ON lesson_occurrences(studentId)`);
+    await connection.execute(`CREATE INDEX IF NOT EXISTS idx_series_student ON recurrence_series(studentId)`);
 
-  // Mark migration complete
-  await db.execute('PRAGMA user_version = 1');
+    await connection.execute('PRAGMA user_version = 1');
+    currentVersion = 1;
+  }
+
+  if (currentVersion < 2) {
+    await connection.execute(`ALTER TABLE recurrence_series ADD COLUMN status TEXT NOT NULL DEFAULT 'active'`);
+    await connection.execute('PRAGMA user_version = 2');
+  }
 }
 
 export async function init(): Promise<void> {
@@ -86,8 +130,9 @@ export async function init(): Promise<void> {
 
 export async function saveState(state: CalendarState): Promise<void> {
   const d = await getDB();
+  const platform = Capacitor.getPlatform();
+
   try {
-    // Delete all and re-insert (simple approach for MVP)
     await d.run('DELETE FROM students');
     for (const s of state.students) {
       await d.run(
@@ -99,8 +144,8 @@ export async function saveState(state: CalendarState): Promise<void> {
     await d.run('DELETE FROM recurrence_series');
     for (const series of state.series) {
       await d.run(
-        'INSERT INTO recurrence_series (id, studentId, dayOfWeek, startDate, endDate, time, durationMinutes, topic, format, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [series.id, series.studentId, series.dayOfWeek, series.startDate, series.endDate, series.time, series.durationMinutes, series.topic || null, series.format, series.createdAt]
+        'INSERT INTO recurrence_series (id, studentId, dayOfWeek, startDate, endDate, time, durationMinutes, topic, format, status, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [series.id, series.studentId, series.dayOfWeek, series.startDate, series.endDate, series.time, series.durationMinutes, series.topic || null, series.format, series.status, series.createdAt]
       );
     }
 
@@ -111,6 +156,10 @@ export async function saveState(state: CalendarState): Promise<void> {
         [occ.id, occ.seriesId || null, occ.studentId, occ.date, occ.time, occ.durationMinutes, occ.topic || null, occ.format, occ.status, occ.createdAt]
       );
     }
+
+    if (platform === 'web' && sqliteConnection) {
+      await sqliteConnection.saveToStore(dbName);
+    }
   } catch (e) {
     console.error('persistence.saveState failed:', e);
   }
@@ -120,42 +169,43 @@ export async function loadState(): Promise<CalendarState | null> {
   const d = await getDB();
   try {
     const sRes = await d.query('SELECT id, name, grade, subject, color, contacts, createdAt FROM students ORDER BY createdAt');
-    const students: Student[] = (sRes.values || []).map((r: any) => ({
-      id: r[0],
-      name: r[1],
-      grade: r[2],
-      subject: r[3],
-      color: r[4],
-      contacts: r[5] ? JSON.parse(r[5]) : [],
-      createdAt: r[6],
+    const students: Student[] = (sRes.values || []).map((r: Record<string, any>) => ({
+      id: r.id,
+      name: r.name,
+      grade: r.grade,
+      subject: r.subject,
+      color: r.color,
+      contacts: r.contacts ? JSON.parse(r.contacts) : [],
+      createdAt: r.createdAt,
     }));
 
-    const serRes = await d.query('SELECT id, studentId, dayOfWeek, startDate, endDate, time, durationMinutes, topic, format, createdAt FROM recurrence_series');
-    const series: RecurrenceSeries[] = (serRes.values || []).map((r: any) => ({
-      id: r[0],
-      studentId: r[1],
-      dayOfWeek: r[2],
-      startDate: r[3],
-      endDate: r[4],
-      time: r[5],
-      durationMinutes: r[6],
-      topic: r[7],
-      format: r[8],
-      createdAt: r[9],
+    const serRes = await d.query('SELECT id, studentId, dayOfWeek, startDate, endDate, time, durationMinutes, topic, format, status, createdAt FROM recurrence_series');
+    const series: RecurrenceSeries[] = (serRes.values || []).map((r: Record<string, any>) => ({
+      id: r.id,
+      studentId: r.studentId,
+      dayOfWeek: r.dayOfWeek,
+      startDate: r.startDate,
+      endDate: r.endDate,
+      time: r.time,
+      durationMinutes: r.durationMinutes,
+      topic: r.topic,
+      format: r.format,
+      status: r.status,
+      createdAt: r.createdAt,
     }));
 
     const occRes = await d.query('SELECT id, seriesId, studentId, date, time, durationMinutes, topic, format, status, createdAt FROM lesson_occurrences');
-    const occurrences: LessonOccurrence[] = (occRes.values || []).map((r: any) => ({
-      id: r[0],
-      seriesId: r[1],
-      studentId: r[2],
-      date: r[3],
-      time: r[4],
-      durationMinutes: r[5],
-      topic: r[6],
-      format: r[7],
-      status: r[8],
-      createdAt: r[9],
+    const occurrences: LessonOccurrence[] = (occRes.values || []).map((r: Record<string, any>) => ({
+      id: r.id,
+      seriesId: r.seriesId,
+      studentId: r.studentId,
+      date: r.date,
+      time: r.time,
+      durationMinutes: r.durationMinutes,
+      topic: r.topic,
+      format: r.format,
+      status: r.status,
+      createdAt: r.createdAt,
     }));
 
     if (students.length === 0 && series.length === 0 && occurrences.length === 0) return null;

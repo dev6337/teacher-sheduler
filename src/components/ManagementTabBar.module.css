@@ -1,0 +1,99 @@
+.tabBar {
+  background: linear-gradient(to bottom, 
+    var(--bg-page),
+    rgba(245, 244, 240, 0.98)
+  );
+  border-top: 1px solid var(--line-primary);
+  border-bottom: 1px solid var(--line-primary);
+  padding: 0;
+  margin-top: 8px;
+}
+
+.tabBarInner {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0;
+  min-height: 44px;
+  align-items: stretch;
+}
+
+.actionTab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 12px;
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--line-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.actionTab:last-child {
+  border-right: none;
+}
+
+.actionTab:hover {
+  background: rgba(0, 0, 0, 0.02);
+  color: var(--ink-primary);
+}
+
+.actionTab:hover .icon {
+  transform: scale(1.15);
+  opacity: 1;
+}
+
+.actionTab:active {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.icon {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  font-family: 'JetBrains Mono', monospace;
+  display: inline-block;
+  transition: transform 0.2s ease;
+  color: var(--accent);
+  opacity: 0.8;
+}
+
+.label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Mobile: stack labels under icons for compactness */
+@media (max-width: 480px) {
+  .tabBarInner {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    padding: 0 12px;
+  }
+  
+  .actionTab {
+    padding: 6px 8px;
+    min-height: 40px;
+  }
+  
+  .label {
+    font-size: 10px;
+  }
+}

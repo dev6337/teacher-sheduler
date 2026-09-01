@@ -25,16 +25,19 @@ export function CalendarProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
 
-    persistence.init().then(() => {
-      if (cancelled) return;
-      persistence.loadState().then((saved) => {
+    void persistence.init()
+      .then(() => persistence.loadState())
+      .then((saved) => {
         if (cancelled) return;
         if (saved) {
           dispatch({ type: 'RESTORE_STATE', payload: saved });
         }
+      })
+      .catch((e) => console.error('Failed to load persisted state:', e))
+      .finally(() => {
+        if (cancelled) return;
         setIsLoaded(true);
       });
-    });
 
     return () => { cancelled = true; };
   }, []);
