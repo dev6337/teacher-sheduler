@@ -1,0 +1,30 @@
+.bottomNav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background: var(--bg-card);
+  border-top: 1px solid var(--line-strong);
+  padding: 6px 20px calc(6px + env(safe-area-inset-bottom, 0px));
+  z-index: 15;
+}
+
+.navItem,
+.active {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  background: none;
+  border: none;
+  padding: 6px 18px;
+  cursor: pointer;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.navItem { color: var(--ink-muted); }
+.active { color: var(--ink-primary); }
